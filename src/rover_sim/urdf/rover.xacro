@@ -454,6 +454,37 @@
 </gazebo>
 
 <!-- ============================================================== -->
+<!-- CAMERA SENSOR - GAZEBO HARMONIC                               -->
+<!-- ============================================================== -->
+
+<gazebo reference="camera_link">
+    <sensor name="camera" type="camera">
+        <always_on>true</always_on>
+        <visualize>true</visualize>
+        <update_rate>30</update_rate>
+        <topic>camera/image_raw</topic>
+        <gz_frame_id>camera_optical_frame</gz_frame_id>
+        <camera>
+            <horizontal_fov>1.047</horizontal_fov>    <!-- ~60 deg -->
+            <image>
+                <width>640</width>
+                <height>480</height>
+                <format>R8G8B8</format>
+            </image>
+            <clip>
+                <near>0.05</near>
+                <far>50.0</far>
+            </clip>
+            <noise>
+                <type>gaussian</type>
+                <mean>0.0</mean>
+                <stddev>0.007</stddev>
+            </noise>
+        </camera>
+    </sensor>
+</gazebo>
+
+<!-- ============================================================== -->
 <!-- SENSORS SYSTEM PLUGIN - ROS2 JAZZY                            -->
 <!-- ============================================================== -->
 
@@ -543,6 +574,22 @@
                 <topic>/clock</topic>
                 <gz_type>gz.msgs.Clock</gz_type>
                 <ros_type>rosgraph_msgs/msg/Clock</ros_type>
+                <direction>GZ_TO_ROS</direction>
+            </bridge>
+
+            <!-- camera image: GZ -> ROS -->
+            <bridge>
+                <topic>/camera/image_raw</topic>
+                <gz_type>gz.msgs.Image</gz_type>
+                <ros_type>sensor_msgs/msg/Image</ros_type>
+                <direction>GZ_TO_ROS</direction>
+            </bridge>
+
+            <!-- camera info: GZ -> ROS -->
+            <bridge>
+                <topic>/camera/camera_info</topic>
+                <gz_type>gz.msgs.CameraInfo</gz_type>
+                <ros_type>sensor_msgs/msg/CameraInfo</ros_type>
                 <direction>GZ_TO_ROS</direction>
             </bridge>
         </config>

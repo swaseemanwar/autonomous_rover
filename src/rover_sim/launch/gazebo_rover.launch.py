@@ -11,7 +11,7 @@ import tempfile
 
 def generate_launch_description():
 
-    namePackage = 'rover_description'
+    namePackage = 'rover_sim'
     pkg_share = get_package_share_directory(namePackage)
     xacro_file = os.path.join(pkg_share, 'urdf', 'rover.xacro')
     urdf_file = os.path.join(pkg_share, 'urdf', 'rover.urdf')
@@ -20,7 +20,7 @@ def generate_launch_description():
     try:
         subprocess.run(['xacro', xacro_file, '-o', urdf_file], check=True)
     except subprocess.CalledProcessError:
-        print('[rover_description] Failed to generate URDF from xacro')
+        print('[rover_sim] Failed to generate URDF from xacro')
         with open(xacro_file, 'r') as f:
             xacro_content = f.read()
         robotDescription = xacro.process(xacro_content).toxml()
@@ -210,6 +210,19 @@ def generate_launch_description():
         parameters=[{'use_sim_time': True}]
     )
 
+    # Camera image bridge
+    camera_bridge = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        name='camera_bridge_rover',
+        output='screen',
+        arguments=[
+            '/camera/image_raw@sensor_msgs/msg/Image[gz.msgs.Image',
+            '/camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo',
+        ],
+        parameters=[{'use_sim_time': True}]
+    )
+
     # EKF node for odometry
     ekf_node = Node(
         package='robot_localization',
@@ -237,10 +250,10 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
-        LogInfo(msg=['[rover_description] ====================================']),
-        LogInfo(msg=['[rover_description] Starting Rover Simulation']),
-        LogInfo(msg=['[rover_description] xacro: ', xacro_file]),
-        LogInfo(msg=['[rover_description] ====================================']),
+        LogInfo(msg=['[rover_sim] ====================================']),
+        LogInfo(msg=['[rover_sim] Starting Rover Simulation']),
+        LogInfo(msg=['[rover_sim] xacro: ', xacro_file]),
+        LogInfo(msg=['[rover_sim] ====================================']),
 
         gazeboLaunch,
 
@@ -255,7 +268,7 @@ def generate_launch_description():
         RegisterEventHandler(
             OnProcessExit(
                 target_action=spawnModelNodeGazebo,
-                on_exit=[LogInfo(msg='[rover_description] Rover spawned!')]
+                on_exit=[LogInfo(msg='[rover_sim] Rover spawned!')]
             )
         ),
 
@@ -263,7 +276,7 @@ def generate_launch_description():
         RegisterEventHandler(
             OnProcessExit(
                 target_action=spawn_obstacles,
-                on_exit=[LogInfo(msg='[rover_description] Obstacles spawned!')]
+                on_exit=[LogInfo(msg='[rover_sim] Obstacles spawned!')]
             )
         ),
 
@@ -271,7 +284,7 @@ def generate_launch_description():
         RegisterEventHandler(
             OnProcessStart(
                 target_action=scan_bridge,
-                on_start=[LogInfo(msg='[rover_description] /scan bridge started')]
+                on_start=[LogInfo(msg='[rover_sim] /scan bridge started')]
             )
         ),
 
@@ -279,7 +292,7 @@ def generate_launch_description():
         RegisterEventHandler(
             OnProcessStart(
                 target_action=odom_bridge,
-                on_start=[LogInfo(msg='[rover_description] /odom bridge started')]
+                on_start=[LogInfo(msg='[rover_sim] /odom bridge started')]
             )
         ),
 
@@ -287,7 +300,7 @@ def generate_launch_description():
         RegisterEventHandler(
             OnProcessStart(
                 target_action=clock_bridge,
-                on_start=[LogInfo(msg='[rover_description] /clock bridge started')]
+                on_start=[LogInfo(msg='[rover_sim] /clock bridge started')]
             )
         ),
         
@@ -295,7 +308,15 @@ def generate_launch_description():
         RegisterEventHandler(
             OnProcessStart(
                 target_action=ekf_node,
-                on_start=[LogInfo(msg='[rover_description] EKF node started')]
+                on_start=[LogInfo(msg='[rover_sim] EKF node started')]
+            )
+        ),
+
+        camera_bridge,
+        RegisterEventHandler(
+            OnProcessStart(
+                target_action=camera_bridge,
+                on_start=[LogInfo(msg='[rover_sim] Camera bridge started')]
             )
         ),
     ])
