@@ -1,7 +1,15 @@
 <?xml version="1.0" ?>
 <sdf version="1.9">
   <world name="rover_simple_world">
-    
+    <plugin
+        filename="gz-sim-physics-system"
+        name="gz::sim::systems::Physics"/>
+    <plugin
+        filename="gz-sim-user-commands-system"
+        name="gz::sim::systems::UserCommands"/>
+    <plugin
+        filename="gz-sim-scene-broadcaster-system"
+        name="gz::sim::systems::SceneBroadcaster"/>
     <plugin
         filename="gz-sim-sensors-system"
         name="gz::sim::systems::Sensors">
@@ -9,10 +17,13 @@
     </plugin>
     
     <physics name="default_physics" type="ode">
-        <gravity>0 0 -9.81</gravity>
+      <max_step_size>0.005</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
     </physics>
+    <gravity>0 0 -9.81</gravity>
 
-    <model name="ground_plane" static="true">
+    <model name="ground_plane">
+        <static>true</static>
         <link name="link">
             <collision name="collision">
                 <geometry>
@@ -35,6 +46,91 @@
                 </material>
             </visual>
         </link>
+    </model>
+
+    <model name="red_box">
+      <static>true</static>
+      <pose>1.5 0 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.5 0.5 0.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.5 0.5 0.5</size></box></geometry>
+          <material>
+            <ambient>0.8 0.05 0.05 1</ambient>
+            <diffuse>0.9 0.1 0.1 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="blue_box">
+      <static>true</static>
+      <pose>-1.5 1.5 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.5 0.5 0.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.5 0.5 0.5</size></box></geometry>
+          <material>
+            <ambient>0.05 0.1 0.8 1</ambient>
+            <diffuse>0.1 0.2 0.9 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="green_box">
+      <static>true</static>
+      <pose>0 -1.5 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.5 0.5 0.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.5 0.5 0.5</size></box></geometry>
+          <material>
+            <ambient>0.05 0.8 0.05 1</ambient>
+            <diffuse>0.1 0.9 0.1 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="yellow_cylinder">
+      <static>true</static>
+      <pose>2 1.5 0.3 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><cylinder><radius>0.3</radius><length>0.6</length></cylinder></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>0.3</radius><length>0.6</length></cylinder></geometry>
+          <material>
+            <ambient>0.8 0.8 0.05 1</ambient>
+            <diffuse>0.9 0.9 0.1 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="purple_sphere">
+      <static>true</static>
+      <pose>-2 0 0.3 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><sphere><radius>0.3</radius></sphere></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><sphere><radius>0.3</radius></sphere></geometry>
+          <material>
+            <ambient>0.5 0.05 0.6 1</ambient>
+            <diffuse>0.6 0.1 0.7 1</diffuse>
+          </material>
+        </visual>
+      </link>
     </model>
 
     <light name="sun" type="directional">

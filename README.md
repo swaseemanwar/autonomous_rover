@@ -4,8 +4,8 @@ A differential-drive rover project built with **ROS 2 Jazzy** and **Gazebo Harmo
 
 | Track | Packages | Description |
 |---|---|---|
-| **Simulation** | `rover_sim`, `rover_interfaces`, `rover_system`, `rov_vision` | Full Gazebo sim — virtual LIDAR, camera, SLAM, Nav2, object detection |
-| **Real hardware** *(in progress)* | `rov_description`, `rov_gazebo`, `rov_navigation`, `rov_bringup` | Physical rover with RPLIDAR A1, to replace the sim sensors |
+| **Simulation** | `rover_sim`, `rov_vision` | Full Gazebo sim — virtual LIDAR, camera, SLAM, Nav2, object detection |
+| **Real hardware** *(in progress)* | `rov_description`, `rov_gazebo`, `rov_navigation` | Physical rover with RPLIDAR A1, to replace the sim sensors |
 
 > **If you're here to run the simulation, use the `rover_sim` package.** The `rov_*` packages are the hardware-targeted refactor and are not yet complete.
 
@@ -41,7 +41,6 @@ ROS 2 Jazzy
 | ros-jazzy-slam-toolbox | latest |
 | ros-jazzy-nav2-bringup | latest |
 | ros-jazzy-robot-localization | latest |
-| ros-jazzy-joint-state-publisher-gui | latest |
 | python3-opencv | ≥ 4.5 |
 | python3-cv-bridge | latest |
 
@@ -54,7 +53,6 @@ sudo apt update && sudo apt install -y \
   ros-jazzy-slam-toolbox \
   ros-jazzy-nav2-bringup \
   ros-jazzy-robot-localization \
-  ros-jazzy-joint-state-publisher-gui \
   python3-opencv \
   python3-cv-bridge
 ```
@@ -85,6 +83,33 @@ source install/setup.bash
 
 ## Launch
 
+### Complete stack (recommended)
+
+Start the Gazebo server, rover, ROS-Gazebo bridges, EKF odometry, SLAM, Nav2,
+and RViz with one command:
+
+```bash
+ros2 launch rover_sim bringup.launch.py
+```
+
+The Gazebo 3-D client and camera object detection are disabled by default so
+the simulator clock can keep up with real time. Enable either when needed:
+
+```bash
+ros2 launch rover_sim bringup.launch.py gazebo_gui:=true vision:=true
+```
+
+Components can be disabled independently when debugging:
+
+```bash
+ros2 launch rover_sim bringup.launch.py \
+  slam:=false navigation:=false rviz:=false
+```
+
+In RViz, wait for the map and costmaps to appear, then select **2D Goal Pose**
+from the toolbar and click-drag on a free location in the map. Nav2 will plan
+and drive the rover to the selected pose.
+
 ### 1 — Simulation only (Gazebo + rover + obstacles)
 
 ```bash
@@ -92,9 +117,8 @@ ros2 launch rover_sim gazebo_rover.launch.py
 ```
 
 This starts:
-- Gazebo Harmonic with the rover spawned in an empty world
-- Three coloured obstacles (red box, yellow cylinder, purple sphere)
-- ROS-GZ bridges for `/cmd_vel`, `/odom`, `/scan`, `/clock`, `/camera/image_raw`, `/camera/camera_info`
+- Gazebo Harmonic with the rover and five coloured obstacles
+- ROS-GZ bridges for motion, odometry, joints, LIDAR, clock, and camera topics
 - `robot_state_publisher` and EKF odometry
 
 ### 2 — SLAM (map building)
@@ -127,15 +151,20 @@ ros2 run nav2_map_server map_saver_cli -f ~/my_map
 
 ### 3 — Autonomous Navigation (Nav2)
 
+Navigation runs on the live SLAM map and is started by the complete stack:
+
 ```bash
-source install/setup.bash
-ros2 launch nav2_bringup navigation_launch.py \
-  use_sim_time:=true \
-  params_file:=$(ros2 pkg prefix rov_navigation)/share/rov_navigation/config/nav2_params.yaml \
-  map:=~/my_map.yaml
+ros2 launch rover_sim bringup.launch.py
 ```
 
-Then send a goal from RViz2 using **2D Nav Goal**.
+To start it on its own (with the simulation and SLAM already running):
+
+```bash
+source install/setup.bash
+ros2 launch rover_sim navigation.launch.py
+```
+
+Then send a goal from RViz2 using **2D Goal Pose**.
 
 ### 4 — Object Detection (camera)
 
@@ -164,9 +193,9 @@ ros2 topic echo /camera/detections
 |---|---|---|---|
 | `/cmd_vel` | `geometry_msgs/Twist` | → Gazebo | Drive commands |
 | `/odom` | `nav_msgs/Odometry` | ← Gazebo | Raw wheel odometry |
-| `/scan` | `sensor_msgs/LaserScan` | ← Gazebo | LIDAR point cloud |
+| `/scan` | `sensor_msgs/LaserScan` | ← Gazebo | 2D lidar ranges |
 | `/clock` | `rosgraph_msgs/Clock` | ← Gazebo | Simulation time |
-| `/camera/image_raw` | `sensor_msgs/Image` | ← Gazebo | Raw camera feed (640×480) |
+| `/camera/image_raw` | `sensor_msgs/Image` | ← Gazebo | Raw camera feed (320×240) |
 | `/camera/camera_info` | `sensor_msgs/CameraInfo` | ← Gazebo | Camera intrinsics |
 | `/camera/detections/image` | `sensor_msgs/Image` | ← rov_vision | Annotated detection view |
 | `/camera/detections` | `std_msgs/String` | ← rov_vision | JSON detection list |
@@ -205,8 +234,6 @@ Each detection in `/camera/detections` (JSON):
 | Package | Type | Purpose |
 |---|---|---|
 | `rover_sim` | ament_cmake | Main sim package: URDF/xacro, Gazebo launch, world files, obstacle spawning |
-| `rover_interfaces` | ament_cmake | Custom message/service definitions (shared with hardware) |
-| `rover_system` | ament_python | System-level utilities (shared with hardware) |
 | `rov_vision` | ament_python | Camera object detection node (works in sim and on hardware) |
 
 ### Real-hardware packages *(in progress — not yet launchable)*
@@ -216,7 +243,6 @@ Each detection in `/camera/detections` (JSON):
 | `rov_description` | ament_cmake | Hardware URDF/xacro for physical rover with real RPLIDAR A1 |
 | `rov_gazebo` | ament_cmake | Gazebo physics/bridge config tuned for hardware-matched simulation |
 | `rov_navigation` | ament_cmake | SLAM, AMCL, and Nav2 parameter files |
-| `rov_bringup` | ament_python | Hardware bringup launch (brings up real sensors and drivers) |
 
 ---
 
@@ -232,8 +258,13 @@ source /opt/ros/jazzy/setup.bash
 Check the bridge is running: `ros2 topic list | grep scan`
 Make sure the Fixed Frame in RViz is `odom` or `map`.
 
+**Navigation is much slower than the ETA**
+Leave `gazebo_gui:=false` and `vision:=false` while navigating. RViz still
+shows the map, scan, robot, costmaps, path, and 2D Goal Pose tool.
+
 **SLAM map drifting**
-The `throttle_scans: 5` setting in `slam_params.yaml` reduces scan rate to prevent TF queue overflow. Increase if map quality is poor on faster hardware.
+Confirm `/odom/filtered`, `/tf`, and `/scan` are updating and avoid running
+multiple copies of `bringup.launch.py` at the same time.
 
 **Camera image not showing**
 ```bash

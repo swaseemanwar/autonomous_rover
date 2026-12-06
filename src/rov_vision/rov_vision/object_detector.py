@@ -12,13 +12,14 @@ Topics published:
 """
 
 import json
+
+import cv2
+from cv_bridge import CvBridge
+import numpy as np
 import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import Image
 from std_msgs.msg import String
-from cv_bridge import CvBridge
-import cv2
-import numpy as np
 
 
 # HSV ranges for colour detection.
@@ -43,6 +44,7 @@ MIN_AREA = 600   # px² – ignore tiny blobs
 
 
 class ObjectDetector(Node):
+
     def __init__(self):
         super().__init__('object_detector')
 
@@ -147,7 +149,8 @@ def main(args=None):
         pass
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == '__main__':

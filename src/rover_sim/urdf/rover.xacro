@@ -276,7 +276,7 @@
 <joint name="camera_joint" type="fixed">
     <parent link="base_link"/>
     <child  link="camera_link"/>
-    <origin xyz="${camera_x} ${camera_y} ${camera_z}" rpy="0 1.5708 0"/>
+    <origin xyz="${camera_x} ${camera_y} ${camera_z}" rpy="0 0 0"/>
 </joint>
 
 <link name="camera_link">
@@ -414,7 +414,7 @@
         <pose>0 0 ${lidar_height/4} 0 0 0</pose>
         <always_on>true</always_on>
         <visualize>true</visualize>
-        <update_rate>10</update_rate>
+        <update_rate>8</update_rate>
         <topic>scan</topic>
         
         <ros>
@@ -422,12 +422,12 @@
             <remapping>scan:=/scan</remapping>
         </ros>
         
-        <frame_name>lidar_link</frame_name>
+        <gz_frame_id>lidar_link</gz_frame_id>
         
         <lidar>
             <scan>
                 <horizontal>
-                    <samples>720</samples>
+                    <samples>360</samples>
                     <resolution>1</resolution>
                     <min_angle>-3.14159</min_angle>
                     <max_angle>3.14159</max_angle>
@@ -461,14 +461,14 @@
     <sensor name="camera" type="camera">
         <always_on>true</always_on>
         <visualize>true</visualize>
-        <update_rate>30</update_rate>
+        <update_rate>10</update_rate>
         <topic>camera/image_raw</topic>
         <gz_frame_id>camera_optical_frame</gz_frame_id>
         <camera>
             <horizontal_fov>1.047</horizontal_fov>    <!-- ~60 deg -->
             <image>
-                <width>640</width>
-                <height>480</height>
+                <width>320</width>
+                <height>240</height>
                 <format>R8G8B8</format>
             </image>
             <clip>
@@ -482,18 +482,6 @@
             </noise>
         </camera>
     </sensor>
-</gazebo>
-
-<!-- ============================================================== -->
-<!-- SENSORS SYSTEM PLUGIN - ROS2 JAZZY                            -->
-<!-- ============================================================== -->
-
-<gazebo>
-    <plugin
-        filename="gz-sim-sensors-system"
-        name="gz::sim::systems::Sensors">
-        <render_engine>ogre2</render_engine>
-    </plugin>
 </gazebo>
 
 <!-- ============================================================== -->
@@ -532,67 +520,15 @@
         <!-- Odometry configuration -->
         <odom_publish_frequency>50</odom_publish_frequency>
         <publish_odom>true</publish_odom>
-        <publish_odom_tf>true</publish_odom_tf>
+        <publish_odom_tf>false</publish_odom_tf>
     </plugin>
 </gazebo>
 
-<!-- ============================================================== -->
-<!-- ROS-GZ BRIDGE - SINGLE PLUGIN FOR ALL BRIDGES                 -->
-<!-- ============================================================== -->
-
+<!-- Publish simulated wheel positions for robot_state_publisher. -->
 <gazebo>
-    <plugin
-        filename="gz-sim-ros-gz-bridge-system"
-        name="gz::sim::systems::RosGzBridge">
-        <config>
-            <!-- cmd_vel: ROS -> GZ (for controlling robot) -->
-            <bridge>
-                <topic>/cmd_vel</topic>
-                <gz_type>gz.msgs.Twist</gz_type>
-                <ros_type>geometry_msgs/msg/Twist</ros_type>
-                <direction>ROS_TO_GZ</direction>
-            </bridge>
-            
-            <!-- odom: GZ -> ROS (for odometry) -->
-            <bridge>
-                <topic>/odom</topic>
-                <gz_type>gz.msgs.Odometry</gz_type>
-                <ros_type>nav_msgs/msg/Odometry</ros_type>
-                <direction>GZ_TO_ROS</direction>
-            </bridge>
-            
-            <!-- scan: GZ -> ROS (for lidar) -->
-            <bridge>
-                <topic>/scan</topic>
-                <gz_type>gz.msgs.LaserScan</gz_type>
-                <ros_type>sensor_msgs/msg/LaserScan</ros_type>
-                <direction>GZ_TO_ROS</direction>
-            </bridge>
-            
-            <!-- clock: GZ -> ROS (for sim time) -->
-            <bridge>
-                <topic>/clock</topic>
-                <gz_type>gz.msgs.Clock</gz_type>
-                <ros_type>rosgraph_msgs/msg/Clock</ros_type>
-                <direction>GZ_TO_ROS</direction>
-            </bridge>
-
-            <!-- camera image: GZ -> ROS -->
-            <bridge>
-                <topic>/camera/image_raw</topic>
-                <gz_type>gz.msgs.Image</gz_type>
-                <ros_type>sensor_msgs/msg/Image</ros_type>
-                <direction>GZ_TO_ROS</direction>
-            </bridge>
-
-            <!-- camera info: GZ -> ROS -->
-            <bridge>
-                <topic>/camera/camera_info</topic>
-                <gz_type>gz.msgs.CameraInfo</gz_type>
-                <ros_type>sensor_msgs/msg/CameraInfo</ros_type>
-                <direction>GZ_TO_ROS</direction>
-            </bridge>
-        </config>
+    <plugin filename="gz-sim-joint-state-publisher-system"
+            name="gz::sim::systems::JointStatePublisher">
+        <topic>joint_states</topic>
     </plugin>
 </gazebo>
 

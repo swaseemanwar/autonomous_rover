@@ -1,21 +1,22 @@
+"""Launch the rover colour object detector."""
+
 from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 
 def generate_launch_description():
-    """
-    Launch the object detection node.
-    Run alongside the main sim:
-        Terminal 1: ros2 launch rover_description gazebo_rover.launch.py
-        Terminal 2: ros2 launch rov_vision object_detection.launch.py
-    """
-
+    """Launch the object detection node."""
     detector = Node(
         package='rov_vision',
         executable='object_detector',
         name='object_detector',
         output='screen',
-        parameters=[{'use_sim_time': True}],
+        parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}],
     )
 
-    return LaunchDescription([detector])
+    return LaunchDescription([
+        DeclareLaunchArgument('use_sim_time', default_value='true'),
+        detector,
+    ])

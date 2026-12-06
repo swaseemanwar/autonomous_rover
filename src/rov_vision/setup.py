@@ -1,6 +1,7 @@
-from setuptools import find_packages, setup
-import os
 from glob import glob
+import os
+
+from setuptools import find_packages, setup
 
 package_name = 'rov_vision'
 
@@ -20,6 +21,9 @@ setup(
     maintainer_email='swaseemanwar@gmail.com',
     description='Object detection for the autonomous rover using camera images',
     license='MIT',
+    extras_require={
+        'test': ['pytest'],
+    },
     entry_points={
         'console_scripts': [
             'object_detector = rov_vision.object_detector:main',

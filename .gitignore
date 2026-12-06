@@ -41,3 +41,6 @@ frames_*.pdf
 # Temporary files
 *.gv
 *.pdf
+
+# Removed packages waiting for manual deletion
+_to_delete/
